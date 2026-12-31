@@ -69,7 +69,9 @@ class AchievementsProvider extends ChangeNotifier {
     String description = '',
     AchievementCategory category = AchievementCategory.other,
     String organization = '',
+    List<String> skills = const [],
     String outcomes = '',
+    List<String> evidenceReferences = const [],
   }) async {
     _errorMessage = null;
     try {
@@ -79,7 +81,9 @@ class AchievementsProvider extends ChangeNotifier {
         description: description,
         category: category,
         organization: organization,
+        skills: skills,
         outcomes: outcomes,
+        evidenceReferences: evidenceReferences,
       );
       _items = [created, ..._items];
       notifyListeners();

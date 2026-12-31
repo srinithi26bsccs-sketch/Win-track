@@ -169,15 +169,32 @@ test('auth register, login, me, and achievement CRUD flow with SQLite', async ()
     },
     body: JSON.stringify({
       title: 'Shipped WinTrack API',
+      description: 'Built modular Express + SQLite backend.',
       achievedOn: '2026-12-31',
       category: 'technical',
       organization: 'WinTrack',
+      skills: ['Programming', 'System Design'],
       outcomes: 'Organized routes, controllers, validation, auth, SQLite.',
+      evidenceReferences: ['ev-architecture-doc.pdf'],
     }),
   });
   assert.equal(createRes.status, 201);
   const { item } = await createRes.json();
   assert.equal(item.title, 'Shipped WinTrack API');
+  assert.deepEqual(item.skills, ['Programming', 'System Design']);
+  assert.deepEqual(item.evidenceReferences, ['ev-architecture-doc.pdf']);
+  assert.ok(item.ownerId);
+  assert.ok(item.createdAt);
+  assert.ok(item.updatedAt);
+
+  // Retrieve single achievement by ID
+  const getOneRes = await fetch(`${baseUrl}/api/achievements/${item.id}`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(getOneRes.status, 200);
+  const { item: retrieved } = await getOneRes.json();
+  assert.equal(retrieved.id, item.id);
+  assert.deepEqual(retrieved.skills, ['Programming', 'System Design']);
 
   // List achievements
   const listRes = await fetch(`${baseUrl}/api/achievements`, {

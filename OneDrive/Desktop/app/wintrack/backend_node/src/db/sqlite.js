@@ -75,7 +75,9 @@ const SCHEMA_SQL = `
         'award', 'certification', 'community', 'work', 'other'
       )),
     organization TEXT NOT NULL DEFAULT '',
+    skills_json TEXT NOT NULL DEFAULT '[]',
     outcomes TEXT NOT NULL DEFAULT '',
+    evidence_refs_json TEXT NOT NULL DEFAULT '[]',
     is_archived INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -161,6 +163,21 @@ function ensureUserVerificationColumns(db) {
   }
 }
 
+function ensureAchievementColumns(db) {
+  const columns = db.prepare('PRAGMA table_info(achievements)').all();
+  const names = new Set(columns.map((c) => c.name));
+  if (!names.has('skills_json')) {
+    db.exec(
+      "ALTER TABLE achievements ADD COLUMN skills_json TEXT NOT NULL DEFAULT '[]'",
+    );
+  }
+  if (!names.has('evidence_refs_json')) {
+    db.exec(
+      "ALTER TABLE achievements ADD COLUMN evidence_refs_json TEXT NOT NULL DEFAULT '[]'",
+    );
+  }
+}
+
 function seedBuiltInSkills(db) {
   const stmt = db.prepare(
     `INSERT OR IGNORE INTO skills (id, owner_id, name, is_built_in)
@@ -177,6 +194,7 @@ function seedBuiltInSkills(db) {
 export function initializeSchema(db) {
   db.exec(SCHEMA_SQL);
   ensureUserVerificationColumns(db);
+  ensureAchievementColumns(db);
   seedBuiltInSkills(db);
 }
 

@@ -33,6 +33,26 @@ export const validateCreateAchievement = validateBody((body) => {
   ) {
     errors.push({ field: 'category', message: 'Invalid achievement category.' });
   }
+  if (
+    body.skills !== undefined &&
+    (!Array.isArray(body.skills) ||
+      body.skills.some((s) => typeof s !== 'string' || !s.trim()))
+  ) {
+    errors.push({
+      field: 'skills',
+      message: 'skills must be an array of non-empty strings.',
+    });
+  }
+  if (
+    body.evidenceReferences !== undefined &&
+    (!Array.isArray(body.evidenceReferences) ||
+      body.evidenceReferences.some((e) => typeof e !== 'string' || !e.trim()))
+  ) {
+    errors.push({
+      field: 'evidenceReferences',
+      message: 'evidenceReferences must be an array of non-empty strings.',
+    });
+  }
   return errors;
 });
 
@@ -52,6 +72,26 @@ export const validateUpdateAchievement = validateBody((body) => {
     !ACHIEVEMENT_CATEGORIES.has(body.category)
   ) {
     errors.push({ field: 'category', message: 'Invalid achievement category.' });
+  }
+  if (
+    body.skills !== undefined &&
+    (!Array.isArray(body.skills) ||
+      body.skills.some((s) => typeof s !== 'string' || !s.trim()))
+  ) {
+    errors.push({
+      field: 'skills',
+      message: 'skills must be an array of non-empty strings.',
+    });
+  }
+  if (
+    body.evidenceReferences !== undefined &&
+    (!Array.isArray(body.evidenceReferences) ||
+      body.evidenceReferences.some((e) => typeof e !== 'string' || !e.trim()))
+  ) {
+    errors.push({
+      field: 'evidenceReferences',
+      message: 'evidenceReferences must be an array of non-empty strings.',
+    });
   }
   return errors;
 });

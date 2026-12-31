@@ -131,8 +131,14 @@ class InMemoryApiClient implements ApiClient {
       return {'sent': true, 'devVerificationCode': '123456'};
     }
     if (path == '/api/achievements') {
+      final now = DateTime.now().toIso8601String();
       final item = {
         'id': 'ach-${_achievements.length + 1}',
+        'ownerId': 'local-user',
+        'skills': const <String>[],
+        'evidenceReferences': const <String>[],
+        'createdAt': now,
+        'updatedAt': now,
         ...payload,
       };
       _achievements.insert(0, item);

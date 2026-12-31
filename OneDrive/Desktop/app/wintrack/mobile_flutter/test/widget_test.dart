@@ -234,4 +234,27 @@ void main() {
     expect(light.colorScheme.primary, AppColors.primaryBlue);
     expect(light.colorScheme.surface, AppColors.pureWhite);
   });
+
+  test('Achievement model round-trips all fields including skills and evidence', () {
+    final ach = Achievement.fromJson({
+      'id': 'ach-1',
+      'ownerId': 'user-1',
+      'title': 'Published paper',
+      'description': 'Peer-reviewed systems paper',
+      'achievedOn': '2026-12-31',
+      'category': 'academic',
+      'organization': 'ACM',
+      'skills': ['Research', 'Technical Writing'],
+      'outcomes': 'Best paper finalist',
+      'evidenceReferences': ['paper.pdf'],
+      'createdAt': '2026-12-31T10:00:00.000Z',
+      'updatedAt': '2026-12-31T10:05:00.000Z',
+    });
+
+    expect(ach.ownerId, 'user-1');
+    expect(ach.skills, ['Research', 'Technical Writing']);
+    expect(ach.evidenceReferences, ['paper.pdf']);
+    expect(ach.createdAt, isNotNull);
+    expect(ach.toJson()['category'], 'academic');
+  });
 }

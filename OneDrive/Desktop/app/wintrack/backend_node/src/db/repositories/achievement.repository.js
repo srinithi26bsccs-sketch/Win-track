@@ -1,6 +1,21 @@
 import crypto from 'node:crypto';
 import { getDb } from '../sqlite.js';
 
+function parseStringArray(raw) {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function normalizeStringArray(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.map((item) => String(item).trim()).filter(Boolean);
+}
+
 function mapAchievement(row) {
   if (!row) return null;
   return {
@@ -11,7 +26,9 @@ function mapAchievement(row) {
     achievedOn: row.achieved_on,
     category: row.category,
     organization: row.organization,
+    skills: parseStringArray(row.skills_json),
     outcomes: row.outcomes,
+    evidenceReferences: parseStringArray(row.evidence_refs_json),
     isArchived: Boolean(row.is_archived),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -37,11 +54,15 @@ export const achievementRepository = {
 
   create(ownerId, data) {
     const id = crypto.randomUUID();
+    const skills = normalizeStringArray(data.skills);
+    const evidenceRefs = normalizeStringArray(data.evidenceReferences);
+
     getDb()
       .prepare(
         `INSERT INTO achievements (
-           id, owner_id, title, description, achieved_on, category, organization, outcomes
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+           id, owner_id, title, description, achieved_on, category,
+           organization, skills_json, outcomes, evidence_refs_json
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
@@ -51,7 +72,9 @@ export const achievementRepository = {
         data.achievedOn,
         data.category || 'other',
         (data.organization || '').trim(),
+        JSON.stringify(skills),
         (data.outcomes || '').trim(),
+        JSON.stringify(evidenceRefs),
       );
 
     return this.findByIdForOwner(id, ownerId);
@@ -75,8 +98,16 @@ export const achievementRepository = {
         patch.organization !== undefined
           ? patch.organization.trim()
           : existing.organization,
+      skills:
+        patch.skills !== undefined
+          ? normalizeStringArray(patch.skills)
+          : existing.skills,
       outcomes:
         patch.outcomes !== undefined ? patch.outcomes.trim() : existing.outcomes,
+      evidenceReferences:
+        patch.evidenceReferences !== undefined
+          ? normalizeStringArray(patch.evidenceReferences)
+          : existing.evidenceReferences,
       isArchived:
         patch.isArchived !== undefined
           ? Number(Boolean(patch.isArchived))
@@ -87,7 +118,8 @@ export const achievementRepository = {
       .prepare(
         `UPDATE achievements
          SET title = ?, description = ?, achieved_on = ?, category = ?,
-             organization = ?, outcomes = ?, is_archived = ?,
+             organization = ?, skills_json = ?, outcomes = ?,
+             evidence_refs_json = ?, is_archived = ?,
              updated_at = datetime('now')
          WHERE id = ? AND owner_id = ?`,
       )
@@ -97,7 +129,9 @@ export const achievementRepository = {
         next.achievedOn,
         next.category,
         next.organization,
+        JSON.stringify(next.skills),
         next.outcomes,
+        JSON.stringify(next.evidenceReferences),
         next.isArchived,
         id,
         ownerId,
