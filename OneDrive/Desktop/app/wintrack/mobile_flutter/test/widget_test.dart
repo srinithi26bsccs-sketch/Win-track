@@ -212,20 +212,27 @@ void main() {
     expect(state.profile.profile.organization, 'WinTrack Labs');
   });
 
-  testWidgets('Dashboard reflects achievements added to AppState', (
+  testWidgets('Dashboard reflects achievements, skills, evidence, and recent list', (
     tester,
   ) async {
     final appState = AppState();
     await tester.pumpWidget(WinTrackApp(appState: appState, showWelcome: false));
 
+    expect(find.text('No accomplishments recorded yet'), findsOneWidget);
+
     await appState.achievements.addAchievement(
       title: 'Organized WinTrack architecture',
       achievedOn: '2026-12-31',
       category: AchievementCategory.technical,
+      skills: const ['Flutter', 'SQLite'],
+      evidenceReferences: const ['architecture.pdf'],
     );
     await tester.pump();
 
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Organized WinTrack architecture'), findsOneWidget);
+    expect(find.text('No accomplishments recorded yet'), findsNothing);
+    expect(find.text('1'), findsNWidgets(2)); // Achievements & With Evidence
+    expect(find.text('2'), findsOneWidget); // Skills represented
   });
 
   test('AppTheme uses blue-and-white Material 3 palette', () {

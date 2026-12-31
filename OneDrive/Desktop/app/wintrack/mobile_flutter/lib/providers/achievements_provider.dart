@@ -25,6 +25,26 @@ class AchievementsProvider extends ChangeNotifier {
 
   int get totalCount => _items.where((i) => !i.isArchived).length;
 
+  int get recordsWithEvidenceCount => _items
+      .where((i) => !i.isArchived && i.evidenceReferences.isNotEmpty)
+      .length;
+
+  int get uniqueSkillsCount {
+    final skills = <String>{};
+    for (final item in _items) {
+      if (!item.isArchived) {
+        skills.addAll(item.skills);
+      }
+    }
+    return skills.length;
+  }
+
+  List<Achievement> get recentAccomplishments {
+    final active = _items.where((i) => !i.isArchived).toList()
+      ..sort((a, b) => b.achievedOn.compareTo(a.achievedOn));
+    return active.take(3).toList();
+  }
+
   Achievement? findById(String id) {
     for (final item in _items) {
       if (item.id == id) return item;

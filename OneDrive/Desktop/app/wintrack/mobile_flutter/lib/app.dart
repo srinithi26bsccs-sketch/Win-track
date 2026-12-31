@@ -74,6 +74,7 @@ class _WinTrackAppState extends State<WinTrackApp> {
     final screens = <Widget>[
       DashboardScreen(
         onOpenAchievements: () => _selectTab(1),
+        onOpenEvidence: () => _selectTab(2),
         onOpenReports: () => _selectTab(3),
       ),
       const AchievementsScreen(),
