@@ -5,9 +5,13 @@ import '../providers/app_state.dart';
 import '../theme/app_spacing.dart';
 import '../widgets/responsive_scaffold.dart';
 
-/// Form screen to record a new achievement and save it via the Node.js API.
+/// Form screen to create or edit an achievement via the Node.js API.
+///
+/// Preserves all entered controller values whenever validation or saving fails.
 class AddAchievementScreen extends StatefulWidget {
-  const AddAchievementScreen({super.key});
+  const AddAchievementScreen({super.key, this.initialAchievement});
+
+  final Achievement? initialAchievement;
 
   @override
   State<AddAchievementScreen> createState() => _AddAchievementScreenState();
@@ -36,10 +40,30 @@ class _AddAchievementScreenState extends State<AddAchievementScreen> {
   ];
   bool _isSaving = false;
 
+  bool get _isEditing => widget.initialAchievement != null;
+
   @override
   void initState() {
     super.initState();
-    _dateController.text = _formatDate(DateTime.now());
+    final initial = widget.initialAchievement;
+    if (initial != null) {
+      _titleController.text = initial.title;
+      _descriptionController.text = initial.description;
+      _dateController.text = initial.achievedOn;
+      _category = initial.category;
+      _organizationController.text = initial.organization;
+      _outcomesController.text = initial.outcomes;
+      _selectedSkills
+        ..clear()
+        ..addAll(initial.skills);
+      for (final skill in initial.skills) {
+        if (!_availableSkills.contains(skill)) {
+          _availableSkills.add(skill);
+        }
+      }
+    } else {
+      _dateController.text = _formatDate(DateTime.now());
+    }
   }
 
   @override
@@ -90,20 +114,32 @@ class _AddAchievementScreenState extends State<AddAchievementScreen> {
 
     setState(() => _isSaving = true);
     final provider = AppStateScope.of(context).achievements;
-    final created = await provider.addAchievement(
-      title: _titleController.text.trim(),
-      description: _descriptionController.text.trim(),
-      achievedOn: _dateController.text.trim(),
-      category: _category,
-      organization: _organizationController.text.trim(),
-      skills: _selectedSkills.toList(),
-      outcomes: _outcomesController.text.trim(),
-    );
+    final initial = widget.initialAchievement;
+
+    final result = initial != null
+        ? await provider.updateAchievement(initial.id, {
+            'title': _titleController.text.trim(),
+            'description': _descriptionController.text.trim(),
+            'achievedOn': _dateController.text.trim(),
+            'category': _category.value,
+            'organization': _organizationController.text.trim(),
+            'skills': _selectedSkills.toList(),
+            'outcomes': _outcomesController.text.trim(),
+          })
+        : await provider.addAchievement(
+            title: _titleController.text.trim(),
+            description: _descriptionController.text.trim(),
+            achievedOn: _dateController.text.trim(),
+            category: _category,
+            organization: _organizationController.text.trim(),
+            skills: _selectedSkills.toList(),
+            outcomes: _outcomesController.text.trim(),
+          );
 
     if (!mounted) return;
     setState(() => _isSaving = false);
 
-    if (created != null) {
+    if (result != null) {
       Navigator.of(context).pop(true);
     }
   }
@@ -115,7 +151,9 @@ class _AddAchievementScreenState extends State<AddAchievementScreen> {
     final provider = AppStateScope.of(context).achievements;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Add Achievement')),
+      appBar: AppBar(
+        title: Text(_isEditing ? 'Edit Achievement' : 'Add Achievement'),
+      ),
       body: SafeArea(
         child: ResponsiveContent(
           maxWidth: 640,
@@ -305,7 +343,11 @@ class _AddAchievementScreenState extends State<AddAchievementScreen> {
                         onPressed: _isSaving ? null : _submit,
                         icon: const Icon(Icons.save_outlined),
                         label: Text(
-                          _isSaving ? 'Saving...' : 'Save Achievement',
+                          _isSaving
+                              ? 'Saving...'
+                              : (_isEditing
+                                  ? 'Save Changes'
+                                  : 'Save Achievement'),
                         ),
                       ),
                     ],

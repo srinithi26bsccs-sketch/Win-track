@@ -167,6 +167,17 @@ class InMemoryApiClient implements ApiClient {
     String path, {
     Map<String, dynamic>? body,
   }) async {
+    final id = path.split('/').last;
+    final idx = _achievements.indexWhere((item) => item['id'] == id);
+    if (idx != -1) {
+      final updated = {
+        ..._achievements[idx],
+        ...(body ?? const <String, dynamic>{}),
+        'updatedAt': DateTime.now().toIso8601String(),
+      };
+      _achievements[idx] = updated;
+      return {'item': updated};
+    }
     return {'item': body ?? const <String, dynamic>{}};
   }
 

@@ -12,19 +12,31 @@ class AchievementsProvider extends ChangeNotifier {
   List<Achievement> _items = const [];
   AchievementCategory? _selectedCategory;
   String _searchQuery = '';
+  bool _showArchived = false;
   bool _isLoading = false;
   String? _errorMessage;
 
   List<Achievement> get items => _items;
   AchievementCategory? get selectedCategory => _selectedCategory;
   String get searchQuery => _searchQuery;
+  bool get showArchived => _showArchived;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  int get totalCount => _items.length;
+  int get totalCount => _items.where((i) => !i.isArchived).length;
+
+  Achievement? findById(String id) {
+    for (final item in _items) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
 
   List<Achievement> get filteredItems {
     return _items.where((item) {
+      if (!_showArchived && item.isArchived) {
+        return false;
+      }
       if (_selectedCategory != null && item.category != _selectedCategory) {
         return false;
       }
@@ -36,6 +48,11 @@ class AchievementsProvider extends ChangeNotifier {
       }
       return true;
     }).toList();
+  }
+
+  void setShowArchived(bool value) {
+    _showArchived = value;
+    notifyListeners();
   }
 
   void setCategoryFilter(AchievementCategory? category) {
@@ -93,6 +110,33 @@ class AchievementsProvider extends ChangeNotifier {
       notifyListeners();
       return null;
     }
+  }
+
+  Future<Achievement?> updateAchievement(
+    String id,
+    Map<String, dynamic> patch,
+  ) async {
+    _errorMessage = null;
+    try {
+      final updated = await _service.updateAchievement(id, patch);
+      _items = [
+        for (final item in _items) item.id == id ? updated : item,
+      ];
+      notifyListeners();
+      return updated;
+    } catch (error) {
+      _errorMessage = error.toString();
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<bool> toggleArchive(Achievement achievement) async {
+    final updated = await updateAchievement(
+      achievement.id,
+      {'isArchived': !achievement.isArchived},
+    );
+    return updated != null;
   }
 
   Future<bool> removeAchievement(String id) async {

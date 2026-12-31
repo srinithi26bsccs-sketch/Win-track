@@ -294,5 +294,49 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Launched WinTrack MVP'), findsOneWidget);
+
+    // Open detail screen
+    await tester.tap(find.text('Launched WinTrack MVP'));
+    await tester.pumpAndSettle();
+    expect(find.text('Achievement Details'), findsOneWidget);
+
+    // Open Edit mode and verify validation failure preserves entered data
+    await tester.tap(find.widgetWithText(FilledButton, 'Edit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Achievement'), findsOneWidget);
+
+    final editFields = find.byType(TextFormField);
+    await tester.enterText(editFields.at(0), 'Launched WinTrack v2');
+    await tester.enterText(editFields.at(4), ''); // Clear required outcomes
+    await tester.tap(find.widgetWithText(FilledButton, 'Save Changes'));
+    await tester.pump();
+
+    expect(
+      find.text('Describe at least one measurable outcome.'),
+      findsOneWidget,
+    );
+    // Preserved title remains in the field after validation failure
+    expect(find.text('Launched WinTrack v2'), findsOneWidget);
+
+    await tester.enterText(editFields.at(4), 'Improved test coverage.');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save Changes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Launched WinTrack v2'), findsOneWidget);
+
+    // Archive with confirmation
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Archive'));
+    await tester.pumpAndSettle();
+    expect(find.text('Archive achievement?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Archive'));
+    await tester.pumpAndSettle();
+    expect(find.text('Archived'), findsOneWidget);
+
+    // Delete with confirmation
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete achievement?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('No achievements yet'), findsOneWidget);
   });
 }
