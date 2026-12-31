@@ -38,6 +38,20 @@ test('health and SQLite db readiness respond ok', async () => {
   assert.equal(dbRes.status, 200);
   const dbBody = await dbRes.json();
   assert.equal(dbBody.result.ok, 1);
+
+  const notFoundRes = await fetch(`${baseUrl}/api/does-not-exist`);
+  assert.equal(notFoundRes.status, 404);
+  const notFoundBody = await notFoundRes.json();
+  assert.equal(notFoundBody.error.code, 'NOT_FOUND');
+
+  const badJsonRes = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{bad-json',
+  });
+  assert.equal(badJsonRes.status, 400);
+  const badJsonBody = await badJsonRes.json();
+  assert.equal(badJsonBody.error.code, 'INVALID_JSON');
 });
 
 test('auth register, login, me, and achievement CRUD flow with SQLite', async () => {

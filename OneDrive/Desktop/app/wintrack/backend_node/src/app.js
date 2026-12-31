@@ -3,9 +3,7 @@ import express from 'express';
 
 import { config } from './config.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
-import achievementsRouter from './routes/achievements.routes.js';
-import authRouter from './routes/auth.routes.js';
-import healthRouter from './routes/health.routes.js';
+import apiRouter from './routes/index.js';
 
 /** Builds the Express application without listening (easy to test). */
 export function createApp() {
@@ -18,6 +16,7 @@ export function createApp() {
     }),
   );
   app.use(express.json({ limit: '2mb' }));
+  app.use(express.urlencoded({ extended: false }));
 
   app.get('/', (_req, res) => {
     res.json({
@@ -28,9 +27,7 @@ export function createApp() {
     });
   });
 
-  app.use('/api/health', healthRouter);
-  app.use('/api/auth', authRouter);
-  app.use('/api/achievements', achievementsRouter);
+  app.use('/api', apiRouter);
 
   app.use(notFound);
   app.use(errorHandler);
