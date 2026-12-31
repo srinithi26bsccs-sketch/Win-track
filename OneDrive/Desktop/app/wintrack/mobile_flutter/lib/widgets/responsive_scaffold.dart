@@ -1,23 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_spacing.dart';
-import 'wintrack_logo.dart';
+import 'navigation/app_bottom_nav.dart';
+import 'navigation/app_nav_rail.dart';
+import 'navigation/nav_destination_item.dart';
 
-/// Destination descriptor used by [ResponsiveScaffold].
-class NavDestinationItem {
-  const NavDestinationItem({
-    required this.label,
-    required this.icon,
-    required this.selectedIcon,
-  });
+export 'navigation/app_bottom_nav.dart';
+export 'navigation/app_nav_rail.dart';
+export 'navigation/nav_destination_item.dart';
 
-  final String label;
-  final IconData icon;
-  final IconData selectedIcon;
-}
-
-/// Adaptive navigation shell: bottom [NavigationBar] on compact viewports and
-/// a blue-and-white [NavigationRail] on medium/expanded viewports.
+/// Adaptive navigation shell: Android-first [AppBottomNav] on compact
+/// viewports and [AppNavRail] on medium/expanded viewports.
 class ResponsiveScaffold extends StatelessWidget {
   const ResponsiveScaffold({
     super.key,
@@ -40,22 +33,10 @@ class ResponsiveScaffold extends StatelessWidget {
     if (compact) {
       return Scaffold(
         body: body,
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: colors.outlineVariant)),
-          ),
-          child: NavigationBar(
-            selectedIndex: selectedIndex,
-            onDestinationSelected: onDestinationSelected,
-            destinations: [
-              for (final item in destinations)
-                NavigationDestination(
-                  icon: Icon(item.icon),
-                  selectedIcon: Icon(item.selectedIcon),
-                  label: item.label,
-                ),
-            ],
-          ),
+        bottomNavigationBar: AppBottomNav(
+          selectedIndex: selectedIndex,
+          onDestinationSelected: onDestinationSelected,
+          destinations: destinations,
         ),
       );
     }
@@ -64,25 +45,11 @@ class ResponsiveScaffold extends StatelessWidget {
     return Scaffold(
       body: Row(
         children: [
-          NavigationRail(
-            extended: expanded,
+          AppNavRail(
             selectedIndex: selectedIndex,
             onDestinationSelected: onDestinationSelected,
-            leading: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: AppSpacing.lg,
-                horizontal: AppSpacing.md,
-              ),
-              child: WinTrackLogo(showWordmark: expanded),
-            ),
-            destinations: [
-              for (final item in destinations)
-                NavigationRailDestination(
-                  icon: Icon(item.icon),
-                  selectedIcon: Icon(item.selectedIcon),
-                  label: Text(item.label),
-                ),
-            ],
+            destinations: destinations,
+            extended: expanded,
           ),
           VerticalDivider(width: 1, color: colors.outlineVariant),
           Expanded(child: body),

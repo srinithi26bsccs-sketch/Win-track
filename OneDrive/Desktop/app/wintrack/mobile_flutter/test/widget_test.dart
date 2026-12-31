@@ -6,9 +6,11 @@ import 'package:wintrack/models/achievement.dart';
 import 'package:wintrack/providers/app_state.dart';
 import 'package:wintrack/theme/app_colors.dart';
 import 'package:wintrack/theme/app_theme.dart';
+import 'package:wintrack/widgets/navigation/app_bottom_nav.dart';
+import 'package:wintrack/widgets/navigation/app_nav_rail.dart';
 
 void main() {
-  testWidgets('WinTrack shell renders NavigationBar on compact viewports', (
+  testWidgets('WinTrack shell renders 5-tab AppBottomNav on compact viewports', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 800);
@@ -17,13 +19,16 @@ void main() {
 
     await tester.pumpWidget(const WinTrackApp());
 
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationDestination), findsNWidgets(6));
-    expect(find.text('WinTrack'), findsOneWidget);
-    expect(find.text('Career achievement log'), findsOneWidget);
+    expect(find.byType(AppBottomNav), findsOneWidget);
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
+    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Achievements'), findsOneWidget);
+    expect(find.text('Evidence'), findsOneWidget);
+    expect(find.text('Reports'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
   });
 
-  testWidgets('WinTrack shell renders NavigationRail on wide viewports', (
+  testWidgets('WinTrack shell renders AppNavRail on wide viewports', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1100, 800);
@@ -32,27 +37,27 @@ void main() {
 
     await tester.pumpWidget(const WinTrackApp());
 
-    expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(AppNavRail), findsOneWidget);
+    expect(find.byType(AppBottomNav), findsNothing);
   });
 
-  testWidgets('Navigation switches to the Reports tab', (tester) async {
+  testWidgets('Navigation updates active tab to Reports and Profile', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
     await tester.pumpWidget(const WinTrackApp());
 
-    final reportsDestination = find.widgetWithText(
-      NavigationDestination,
-      'Reports',
-    );
-    expect(reportsDestination, findsOneWidget);
-
-    await tester.tap(reportsDestination);
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Reports'));
     await tester.pumpAndSettle();
-
     expect(find.textContaining('Quarterly appraisal'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('WinTrack Member'), findsOneWidget);
+    expect(find.text('Skills library'), findsOneWidget);
   });
 
   testWidgets('Dashboard reflects achievements added to AppState', (
