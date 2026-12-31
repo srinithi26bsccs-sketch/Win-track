@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+
+import { createApp } from '../src/app.js';
+import { closeDb, getDb } from '../src/db/sqlite.js';
+
+let server;
+let baseUrl;
+
+before(async () => {
+  closeDb();
+  getDb(':memory:');
+  const app = createApp();
+  await new Promise((resolve) => {
+    server = app.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      baseUrl = `http://127.0.0.1:${addr.port}`;
+      resolve();
+    });
+  });
+});
+
+after(async () => {
+  if (server) {
+    await new Promise((resolve) => server.close(resolve));
+  }
+  closeDb();
+});
+
+test('health and SQLite db readiness respond ok', async () => {
+  const healthRes = await fetch(`${baseUrl}/api/health`);
+  assert.equal(healthRes.status, 200);
+  const health = await healthRes.json();
+  assert.equal(health.status, 'ok');
+  assert.equal(health.database, 'sqlite');
+
+  const dbRes = await fetch(`${baseUrl}/api/health/db`);
+  assert.equal(dbRes.status, 200);
+  const dbBody = await dbRes.json();
+  assert.equal(dbBody.result.ok, 1);
+});
+
+test('auth register, login, me, and achievement CRUD flow with SQLite', async () => {
+  // Unauthenticated access is rejected
+  const unauthRes = await fetch(`${baseUrl}/api/achievements`);
+  assert.equal(unauthRes.status, 401);
+
+  // Validation rejects short password
+  const badRegRes = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Test User',
+      email: 'test@example.com',
+      password: '123',
+    }),
+  });
+  assert.equal(badRegRes.status, 400);
+
+  // Register valid user
+  const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Test User',
+      email: 'test@example.com',
+      password: 'password123',
+    }),
+  });
+  assert.equal(regRes.status, 201);
+  const regBody = await regRes.json();
+  assert.ok(regBody.token);
+  assert.equal(regBody.user.email, 'test@example.com');
+
+  // Login
+  const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      email: 'test@example.com',
+      password: 'password123',
+    }),
+  });
+  assert.equal(loginRes.status, 200);
+  const { token } = await loginRes.json();
+
+  // /api/auth/me
+  const meRes = await fetch(`${baseUrl}/api/auth/me`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(meRes.status, 200);
+  const meBody = await meRes.json();
+  assert.equal(meBody.user.email, 'test@example.com');
+
+  // Create achievement
+  const createRes = await fetch(`${baseUrl}/api/achievements`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      title: 'Shipped WinTrack API',
+      achievedOn: '2026-12-31',
+      category: 'technical',
+      organization: 'WinTrack',
+      outcomes: 'Organized routes, controllers, validation, auth, SQLite.',
+    }),
+  });
+  assert.equal(createRes.status, 201);
+  const { item } = await createRes.json();
+  assert.equal(item.title, 'Shipped WinTrack API');
+
+  // List achievements
+  const listRes = await fetch(`${baseUrl}/api/achievements`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(listRes.status, 200);
+  const listBody = await listRes.json();
+  assert.equal(listBody.items.length, 1);
+
+  // Update achievement
+  const patchRes = await fetch(`${baseUrl}/api/achievements/${item.id}`, {
+    method: 'PATCH',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ title: 'Shipped WinTrack API v1' }),
+  });
+  assert.equal(patchRes.status, 200);
+  const patchBody = await patchRes.json();
+  assert.equal(patchBody.item.title, 'Shipped WinTrack API v1');
+
+  // Delete achievement
+  const delRes = await fetch(`${baseUrl}/api/achievements/${item.id}`, {
+    method: 'DELETE',
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(delRes.status, 204);
+});

@@ -3,6 +3,8 @@ import express from 'express';
 
 import { config } from './config.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
+import achievementsRouter from './routes/achievements.routes.js';
+import authRouter from './routes/auth.routes.js';
 import healthRouter from './routes/health.routes.js';
 
 /** Builds the Express application without listening (easy to test). */
@@ -27,15 +29,8 @@ export function createApp() {
   });
 
   app.use('/api/health', healthRouter);
-
-  // Feature routers are added by later guide commits:
-  //   /api/auth         (Commits 06–07)
-  //   /api/profiles     (Commit 08)
-  //   /api/achievements (Commits 09–12, 16–17)
-  //   /api/evidence     (Commits 13–14, 23)
-  //   /api/skills       (Commit 15)
-  //   /api/reports      (Commits 18–21)
-  //   /api/settings     (Commit 26)
+  app.use('/api/auth', authRouter);
+  app.use('/api/achievements', achievementsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

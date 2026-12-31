@@ -1,0 +1,110 @@
+/// Structured error thrown by [ApiClient] implementations.
+class ApiException implements Exception {
+  const ApiException({
+    required this.statusCode,
+    required this.code,
+    required this.message,
+  });
+
+  final int statusCode;
+  final String code;
+  final String message;
+
+  @override
+  String toString() => 'ApiException($statusCode, $code): $message';
+}
+
+/// Transport-agnostic JSON client contract for WinTrack services.
+abstract class ApiClient {
+  void setAuthToken(String? token);
+
+  Future<Map<String, dynamic>> get(String path);
+
+  Future<Map<String, dynamic>> post(
+    String path, {
+    Map<String, dynamic>? body,
+  });
+
+  Future<Map<String, dynamic>> patch(
+    String path, {
+    Map<String, dynamic>? body,
+  });
+
+  Future<void> delete(String path);
+}
+
+/// Default in-memory stub client used until HTTP transport is wired.
+class InMemoryApiClient implements ApiClient {
+  String? _token;
+  final List<Map<String, dynamic>> _achievements = [];
+
+  @override
+  void setAuthToken(String? token) {
+    _token = token;
+  }
+
+  @override
+  Future<Map<String, dynamic>> get(String path) async {
+    if (path == '/api/achievements') {
+      return {'items': List<Map<String, dynamic>>.from(_achievements)};
+    }
+    if (path == '/api/auth/me') {
+      if (_token == null) {
+        throw const ApiException(
+          statusCode: 401,
+          code: 'UNAUTHORIZED',
+          message: 'Not signed in.',
+        );
+      }
+      return {
+        'user': {
+          'id': 'local-user',
+          'name': 'WinTrack User',
+          'email': 'user@wintrack.local',
+        },
+      };
+    }
+    return {};
+  }
+
+  @override
+  Future<Map<String, dynamic>> post(
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    final payload = body ?? const <String, dynamic>{};
+    if (path == '/api/auth/login' || path == '/api/auth/register') {
+      return {
+        'token': 'local-dev-token',
+        'user': {
+          'id': 'local-user',
+          'name': payload['name'] ?? 'WinTrack User',
+          'email': payload['email'] ?? 'user@wintrack.local',
+        },
+      };
+    }
+    if (path == '/api/achievements') {
+      final item = {
+        'id': 'ach-${_achievements.length + 1}',
+        ...payload,
+      };
+      _achievements.insert(0, item);
+      return {'item': item};
+    }
+    return {};
+  }
+
+  @override
+  Future<Map<String, dynamic>> patch(
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    return {'item': body ?? const <String, dynamic>{}};
+  }
+
+  @override
+  Future<void> delete(String path) async {
+    final id = path.split('/').last;
+    _achievements.removeWhere((item) => item['id'] == id);
+  }
+}

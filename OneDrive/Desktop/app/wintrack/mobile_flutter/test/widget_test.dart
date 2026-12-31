@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:wintrack/app.dart';
+import 'package:wintrack/models/achievement.dart';
+import 'package:wintrack/providers/app_state.dart';
 
 void main() {
   testWidgets('WinTrack shell renders six navigation destinations', (
@@ -17,8 +19,6 @@ void main() {
   testWidgets('Navigation switches to the Reports tab', (tester) async {
     await tester.pumpWidget(const WinTrackApp());
 
-    // Target the destination widget itself: its label can be represented by
-    // more than one Text during the M3 label transition.
     final reportsDestination = find.widgetWithText(
       NavigationDestination,
       'Reports',
@@ -29,5 +29,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Quarterly appraisal'), findsOneWidget);
+  });
+
+  testWidgets('Dashboard reflects achievements added to AppState', (
+    tester,
+  ) async {
+    final appState = AppState();
+    await tester.pumpWidget(WinTrackApp(appState: appState));
+
+    await appState.achievements.addAchievement(
+      title: 'Organized WinTrack architecture',
+      achievedOn: '2026-12-31',
+      category: AchievementCategory.technical,
+    );
+    await tester.pump();
+
+    expect(find.text('1'), findsOneWidget);
   });
 }
