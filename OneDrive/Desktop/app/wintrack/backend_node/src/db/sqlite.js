@@ -14,6 +14,9 @@ const SCHEMA_SQL = `
     name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE COLLATE NOCASE,
     password_hash TEXT NOT NULL,
+    email_verified INTEGER NOT NULL DEFAULT 0,
+    verification_code TEXT,
+    verification_expires_at TEXT,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -37,6 +40,22 @@ const SCHEMA_SQL = `
     ON achievements (owner_id, achieved_on DESC);
 `;
 
+function ensureUserVerificationColumns(db) {
+  const columns = db.prepare('PRAGMA table_info(users)').all();
+  const names = new Set(columns.map((c) => c.name));
+  if (!names.has('email_verified')) {
+    db.exec(
+      'ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0',
+    );
+  }
+  if (!names.has('verification_code')) {
+    db.exec('ALTER TABLE users ADD COLUMN verification_code TEXT');
+  }
+  if (!names.has('verification_expires_at')) {
+    db.exec('ALTER TABLE users ADD COLUMN verification_expires_at TEXT');
+  }
+}
+
 /**
  * Returns the singleton SQLite DatabaseSync instance, initializing the
  * database directory and schema on first access.
@@ -54,6 +73,7 @@ export function getDb(customPath) {
     db.exec('PRAGMA journal_mode = WAL;');
   }
   db.exec(SCHEMA_SQL);
+  ensureUserVerificationColumns(db);
   dbInstance = db;
   return dbInstance;
 }

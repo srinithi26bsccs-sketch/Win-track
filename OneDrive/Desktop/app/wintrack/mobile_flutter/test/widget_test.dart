@@ -35,6 +35,45 @@ void main() {
     expect(find.byType(AppBottomNav), findsOneWidget);
   });
 
+  testWidgets('RegisterScreen validates inputs and verifies email', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const WinTrackApp());
+
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Join WinTrack'), findsOneWidget);
+
+    // Submit empty form to trigger validation
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Account'));
+    await tester.pump();
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+
+    // Fill valid registration fields
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Srinithi');
+    await tester.enterText(fields.at(1), 'sri@example.com');
+    await tester.enterText(fields.at(2), 'Password1');
+    await tester.enterText(fields.at(3), 'Password1');
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Verify Email'), findsOneWidget);
+    expect(find.textContaining('Dev preview code: 123456'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.tap(find.widgetWithText(FilledButton, 'Verify Email'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppBottomNav), findsOneWidget);
+  });
+
   testWidgets('WinTrack shell renders 5-tab AppBottomNav on compact viewports', (
     tester,
   ) async {

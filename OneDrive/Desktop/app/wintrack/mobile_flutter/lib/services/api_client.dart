@@ -80,8 +80,24 @@ class InMemoryApiClient implements ApiClient {
           'id': 'local-user',
           'name': payload['name'] ?? 'WinTrack User',
           'email': payload['email'] ?? 'user@wintrack.local',
+          'emailVerified': path == '/api/auth/login',
+        },
+        if (path == '/api/auth/register') 'devVerificationCode': '123456',
+      };
+    }
+    if (path == '/api/auth/verify-email') {
+      return {
+        'verified': true,
+        'user': {
+          'id': 'local-user',
+          'name': 'WinTrack User',
+          'email': payload['email'] ?? 'user@wintrack.local',
+          'emailVerified': true,
         },
       };
+    }
+    if (path == '/api/auth/resend-verification') {
+      return {'sent': true, 'devVerificationCode': '123456'};
     }
     if (path == '/api/achievements') {
       final item = {

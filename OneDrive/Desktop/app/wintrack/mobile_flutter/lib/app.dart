@@ -5,6 +5,7 @@ import 'screens/achievements_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/evidence_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/register_screen.dart';
 import 'screens/reports_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'theme/app_spacing.dart';
@@ -38,29 +39,31 @@ class _WinTrackAppState extends State<WinTrackApp> {
 
   void _enterApp() => setState(() => _showWelcome = false);
 
-  Future<void> _openAuthDialog(
-    BuildContext context, {
-    required bool isRegister,
-  }) async {
-    final nameController = TextEditingController();
+  void _openRegister(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => RegisterScreen(
+          onRegistrationComplete: () {
+            Navigator.of(routeContext).pop();
+            _enterApp();
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openLoginDialog(BuildContext context) async {
     final emailController = TextEditingController();
     final passwordController = TextEditingController();
 
     final submitted = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(isRegister ? 'Create Account' : 'Login'),
+        title: const Text('Login'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (isRegister) ...[
-                TextField(
-                  controller: nameController,
-                  decoration: const InputDecoration(labelText: 'Full name'),
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
               TextField(
                 controller: emailController,
                 keyboardType: TextInputType.emailAddress,
@@ -82,7 +85,7 @@ class _WinTrackAppState extends State<WinTrackApp> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(isRegister ? 'Create Account' : 'Login'),
+            child: const Text('Login'),
           ),
         ],
       ),
@@ -97,16 +100,7 @@ class _WinTrackAppState extends State<WinTrackApp> {
         ? 'password123'
         : passwordController.text;
 
-    final ok = isRegister
-        ? await _appState.auth.register(
-            name: nameController.text.trim().isEmpty
-                ? 'WinTrack Member'
-                : nameController.text.trim(),
-            email: email,
-            password: password,
-          )
-        : await _appState.auth.login(email: email, password: password);
-
+    final ok = await _appState.auth.login(email: email, password: password);
     if (ok && mounted) {
       _enterApp();
     }
@@ -136,10 +130,8 @@ class _WinTrackAppState extends State<WinTrackApp> {
         home: _showWelcome
             ? Builder(
                 builder: (innerContext) => WelcomeScreen(
-                  onCreateAccount: () =>
-                      _openAuthDialog(innerContext, isRegister: true),
-                  onLogin: () =>
-                      _openAuthDialog(innerContext, isRegister: false),
+                  onCreateAccount: () => _openRegister(innerContext),
+                  onLogin: () => _openLoginDialog(innerContext),
                   onSkipToApp: _enterApp,
                 ),
               )

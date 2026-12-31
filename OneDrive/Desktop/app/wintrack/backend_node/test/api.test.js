@@ -71,6 +71,19 @@ test('auth register, login, me, and achievement CRUD flow with SQLite', async ()
   });
   assert.equal(badRegRes.status, 400);
 
+  // Validation rejects password confirmation mismatch
+  const mismatchRes = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Test User',
+      email: 'test@example.com',
+      password: 'password123',
+      confirmPassword: 'different123',
+    }),
+  });
+  assert.equal(mismatchRes.status, 400);
+
   // Register valid user
   const regRes = await fetch(`${baseUrl}/api/auth/register`, {
     method: 'POST',
@@ -79,12 +92,53 @@ test('auth register, login, me, and achievement CRUD flow with SQLite', async ()
       name: 'Test User',
       email: 'test@example.com',
       password: 'password123',
+      confirmPassword: 'password123',
     }),
   });
   assert.equal(regRes.status, 201);
   const regBody = await regRes.json();
   assert.ok(regBody.token);
   assert.equal(regBody.user.email, 'test@example.com');
+  assert.equal(regBody.user.emailVerified, false);
+  assert.ok(regBody.devVerificationCode);
+
+  // Unique email enforcement (case-insensitive)
+  const dupRes = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Duplicate User',
+      email: 'TEST@example.com',
+      password: 'password123',
+      confirmPassword: 'password123',
+    }),
+  });
+  assert.equal(dupRes.status, 409);
+
+  // Invalid verification code fails
+  const badVerifyRes = await fetch(`${baseUrl}/api/auth/verify-email`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      email: 'test@example.com',
+      code: '000000',
+    }),
+  });
+  assert.equal(badVerifyRes.status, 400);
+
+  // Valid verification code marks emailVerified = true
+  const verifyRes = await fetch(`${baseUrl}/api/auth/verify-email`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      email: 'test@example.com',
+      code: regBody.devVerificationCode,
+    }),
+  });
+  assert.equal(verifyRes.status, 200);
+  const verifyBody = await verifyRes.json();
+  assert.equal(verifyBody.verified, true);
+  assert.equal(verifyBody.user.emailVerified, true);
 
   // Login
   const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
