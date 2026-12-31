@@ -4,7 +4,7 @@ import '../models/user.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 
-/// Reactive authentication and email verification state controller.
+/// Reactive authentication and session state controller.
 class AuthProvider extends ChangeNotifier {
   AuthProvider(this._authService);
 
@@ -12,12 +12,14 @@ class AuthProvider extends ChangeNotifier {
 
   User? _user;
   String? _token;
+  String? _refreshToken;
   String? _devVerificationCode;
   bool _isLoading = false;
   String? _errorMessage;
 
   User? get user => _user;
   String? get token => _token;
+  String? get refreshToken => _refreshToken;
   String? get devVerificationCode => _devVerificationCode;
   bool get isAuthenticated => _user != null && _token != null;
   bool get isEmailVerified => _user?.emailVerified ?? false;
@@ -45,6 +47,28 @@ class AuthProvider extends ChangeNotifier {
         confirmPassword: confirmPassword,
       ),
     );
+  }
+
+  Future<bool> refreshSession() async {
+    final currentRefresh = _refreshToken;
+    if (currentRefresh == null || currentRefresh.isEmpty) return false;
+    return _runAuth(() => _authService.refreshSession(currentRefresh));
+  }
+
+  Future<String?> requestPasswordReset(String email) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      return await _authService.requestPasswordReset(email);
+    } catch (error) {
+      _errorMessage = _formatError(error);
+      return null;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   Future<bool> verifyEmail({
@@ -86,13 +110,15 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  void logout() {
-    _authService.logout();
+  Future<void> logout() async {
+    final currentRefresh = _refreshToken;
     _user = null;
     _token = null;
+    _refreshToken = null;
     _devVerificationCode = null;
     _errorMessage = null;
     notifyListeners();
+    await _authService.logout(refreshToken: currentRefresh);
   }
 
   Future<bool> _runAuth(Future<AuthResult> Function() action) async {
@@ -104,6 +130,7 @@ class AuthProvider extends ChangeNotifier {
       final result = await action();
       _user = result.user;
       _token = result.token;
+      _refreshToken = result.refreshToken;
       _devVerificationCode = result.devVerificationCode;
       return true;
     } catch (error) {

@@ -207,3 +207,81 @@ test('auth register, login, me, and achievement CRUD flow with SQLite', async ()
   });
   assert.equal(delRes.status, 204);
 });
+
+test('bot protection, safe login errors, session refresh, logout, and forgot-password', async () => {
+  // Bot honeypot trap rejects automated submissions
+  const botRes = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      email: 'test@example.com',
+      password: 'password123',
+      website: 'https://spam.example.com',
+    }),
+  });
+  assert.equal(botRes.status, 400);
+
+  // Wrong password returns generic safe error
+  const badLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      email: 'test@example.com',
+      password: 'wrong-password',
+    }),
+  });
+  assert.equal(badLoginRes.status, 401);
+  const badLoginBody = await badLoginRes.json();
+  assert.equal(badLoginBody.error.message, 'Invalid email or password.');
+
+  // Valid login returns access token + refreshToken
+  const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      email: 'test@example.com',
+      password: 'password123',
+    }),
+  });
+  assert.equal(loginRes.status, 200);
+  const loginBody = await loginRes.json();
+  assert.ok(loginBody.token);
+  assert.ok(loginBody.refreshToken);
+
+  // Refresh rotates token
+  const refreshRes = await fetch(`${baseUrl}/api/auth/refresh`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ refreshToken: loginBody.refreshToken }),
+  });
+  assert.equal(refreshRes.status, 200);
+  const refreshBody = await refreshRes.json();
+  assert.ok(refreshBody.refreshToken);
+  assert.notEqual(refreshBody.refreshToken, loginBody.refreshToken);
+
+  // Logout revokes the new refresh token
+  const logoutRes = await fetch(`${baseUrl}/api/auth/logout`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ refreshToken: refreshBody.refreshToken }),
+  });
+  assert.equal(logoutRes.status, 200);
+
+  // Reusing revoked refresh token is rejected
+  const reusedRes = await fetch(`${baseUrl}/api/auth/refresh`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ refreshToken: refreshBody.refreshToken }),
+  });
+  assert.equal(reusedRes.status, 401);
+
+  // Forgot-password always returns generic safe confirmation
+  const forgotRes = await fetch(`${baseUrl}/api/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'nobody@example.com' }),
+  });
+  assert.equal(forgotRes.status, 200);
+  const forgotBody = await forgotRes.json();
+  assert.equal(forgotBody.sent, true);
+});

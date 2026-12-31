@@ -35,6 +35,38 @@ void main() {
     expect(find.byType(AppBottomNav), findsOneWidget);
   });
 
+  testWidgets('LoginScreen supports show/hide password, Forgot Password, and Login', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const WinTrackApp());
+
+    await tester.tap(find.text('Login'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Forgot Password?'), findsOneWidget);
+    expect(find.text('Create Account'), findsOneWidget);
+
+    // Toggle show/hide password
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    expect(find.byTooltip('Hide password'), findsOneWidget);
+
+    // Enter valid credentials and login
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'sri@example.com');
+    await tester.enterText(fields.at(1), 'Password1');
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Login'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppBottomNav), findsOneWidget);
+  });
+
   testWidgets('RegisterScreen validates inputs and verifies email', (
     tester,
   ) async {
@@ -69,6 +101,38 @@ void main() {
 
     await tester.enterText(find.byType(TextField), '123456');
     await tester.tap(find.widgetWithText(FilledButton, 'Verify Email'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppBottomNav), findsOneWidget);
+  });
+
+  testWidgets('LoginScreen supports show/hide password, Forgot Password, and Login', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const WinTrackApp());
+
+    await tester.tap(find.text('Login'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Forgot Password?'), findsOneWidget);
+    expect(find.text('Create Account'), findsOneWidget);
+
+    // Toggle show/hide password
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    expect(find.byTooltip('Hide password'), findsOneWidget);
+
+    // Enter valid credentials and login
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'sri@example.com');
+    await tester.enterText(fields.at(1), 'Password1');
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Login'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AppBottomNav), findsOneWidget);

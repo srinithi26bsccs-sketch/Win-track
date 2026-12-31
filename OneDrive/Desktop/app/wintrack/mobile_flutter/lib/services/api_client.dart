@@ -73,16 +73,29 @@ class InMemoryApiClient implements ApiClient {
     Map<String, dynamic>? body,
   }) async {
     final payload = body ?? const <String, dynamic>{};
-    if (path == '/api/auth/login' || path == '/api/auth/register') {
+    if (path == '/api/auth/login' ||
+        path == '/api/auth/register' ||
+        path == '/api/auth/refresh') {
       return {
         'token': 'local-dev-token',
+        'refreshToken': 'local-dev-refresh-token',
         'user': {
           'id': 'local-user',
           'name': payload['name'] ?? 'WinTrack User',
           'email': payload['email'] ?? 'user@wintrack.local',
-          'emailVerified': path == '/api/auth/login',
+          'emailVerified': path != '/api/auth/register',
         },
         if (path == '/api/auth/register') 'devVerificationCode': '123456',
+      };
+    }
+    if (path == '/api/auth/logout') {
+      return {'loggedOut': true};
+    }
+    if (path == '/api/auth/forgot-password') {
+      return {
+        'sent': true,
+        'message':
+            'If an account exists for that email, password reset instructions have been sent.',
       };
     }
     if (path == '/api/auth/verify-email') {

@@ -10,7 +10,9 @@ import 'skills_screen.dart';
 /// Profile destination: account status, career context, and quick links
 /// to Skills and Settings.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.onLoggedOut});
+
+  final VoidCallback? onLoggedOut;
 
   @override
   Widget build(BuildContext context) {
@@ -108,6 +110,17 @@ class ProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (auth.isAuthenticated) ...[
+                    const SizedBox(height: AppSpacing.xxl),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        await auth.logout();
+                        onLoggedOut?.call();
+                      },
+                      icon: const Icon(Icons.logout_rounded),
+                      label: const Text('Log Out'),
+                    ),
+                  ],
                 ],
               );
             },

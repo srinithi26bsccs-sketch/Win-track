@@ -38,6 +38,19 @@ const SCHEMA_SQL = `
 
   CREATE INDEX IF NOT EXISTS idx_achievements_owner_date
     ON achievements (owner_id, achieved_on DESC);
+
+  CREATE TABLE IF NOT EXISTS sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    refresh_token_hash TEXT NOT NULL UNIQUE,
+    user_agent TEXT NOT NULL DEFAULT '',
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_sessions_user
+    ON sessions (user_id, revoked_at);
 `;
 
 function ensureUserVerificationColumns(db) {

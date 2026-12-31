@@ -4,11 +4,11 @@ import 'providers/app_state.dart';
 import 'screens/achievements_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/evidence_screen.dart';
+import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/reports_screen.dart';
 import 'screens/welcome_screen.dart';
-import 'theme/app_spacing.dart';
 import 'theme/app_theme.dart';
 import 'widgets/responsive_scaffold.dart';
 
@@ -52,58 +52,21 @@ class _WinTrackAppState extends State<WinTrackApp> {
     );
   }
 
-  Future<void> _openLoginDialog(BuildContext context) async {
-    final emailController = TextEditingController();
-    final passwordController = TextEditingController();
-
-    final submitted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Login'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Email'),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                controller: passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password'),
-              ),
-            ],
-          ),
+  void _openLogin(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => LoginScreen(
+          onLoginSuccess: () {
+            Navigator.of(routeContext).pop();
+            _enterApp();
+          },
+          onCreateAccount: () {
+            Navigator.of(routeContext).pop();
+            _openRegister(context);
+          },
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Login'),
-          ),
-        ],
       ),
     );
-
-    if (submitted != true) return;
-
-    final email = emailController.text.trim().isEmpty
-        ? 'member@wintrack.local'
-        : emailController.text.trim();
-    final password = passwordController.text.isEmpty
-        ? 'password123'
-        : passwordController.text;
-
-    final ok = await _appState.auth.login(email: email, password: password);
-    if (ok && mounted) {
-      _enterApp();
-    }
   }
 
   @override
@@ -116,7 +79,12 @@ class _WinTrackAppState extends State<WinTrackApp> {
       const AchievementsScreen(),
       const EvidenceScreen(),
       const ReportsScreen(),
-      const ProfileScreen(),
+      ProfileScreen(
+        onLoggedOut: () => setState(() {
+          _selectedIndex = 0;
+          _showWelcome = true;
+        }),
+      ),
     ];
 
     return AppStateScope(
@@ -131,7 +99,7 @@ class _WinTrackAppState extends State<WinTrackApp> {
             ? Builder(
                 builder: (innerContext) => WelcomeScreen(
                   onCreateAccount: () => _openRegister(innerContext),
-                  onLogin: () => _openLoginDialog(innerContext),
+                  onLogin: () => _openLogin(innerContext),
                   onSkipToApp: _enterApp,
                 ),
               )

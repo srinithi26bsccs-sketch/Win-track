@@ -3,7 +3,10 @@ import crypto from 'node:crypto';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import { signToken } from '../auth/token.js';
 import { config } from '../config.js';
+import { sessionRepository } from '../db/repositories/session.repository.js';
 import { userRepository } from '../db/repositories/user.repository.js';
+
+const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
 
 function sanitizeUser(user) {
   return {
@@ -19,6 +22,18 @@ function generateVerification() {
   const code = String(crypto.randomInt(100000, 1000000));
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
   return { code, expiresAt };
+}
+
+function issueSessionTokens(user, req) {
+  const { session, refreshToken } = sessionRepository.create({
+    userId: user.id,
+    userAgent: req.headers['user-agent'] || '',
+  });
+  const token = signToken(
+    { sub: user.id, email: user.email, sid: session.id },
+    ACCESS_TOKEN_TTL_SECONDS,
+  );
+  return { token, refreshToken, sessionId: session.id };
 }
 
 export const authController = {
@@ -43,9 +58,9 @@ export const authController = {
       verificationExpiresAt: expiresAt,
     });
 
-    const token = signToken({ sub: user.id, email: user.email });
+    const tokens = issueSessionTokens(user, req);
     return res.status(201).json({
-      token,
+      ...tokens,
       user: sanitizeUser(user),
       verificationRequired: true,
       ...(config.nodeEnv !== 'production' ? { devVerificationCode: code } : {}),
@@ -113,7 +128,8 @@ export const authController = {
   login(req, res) {
     const { email, password } = req.body;
     const user = userRepository.findByEmail(email);
-    if (!user || !verifyPassword(password, user.passwordHash)) {
+    if (!user || !user.isActive || !verifyPassword(password, user.passwordHash)) {
+      // Safe generic error: never disclose whether the email exists.
       return res.status(401).json({
         error: {
           code: 'INVALID_CREDENTIALS',
@@ -122,10 +138,58 @@ export const authController = {
       });
     }
 
-    const token = signToken({ sub: user.id, email: user.email });
+    const tokens = issueSessionTokens(user, req);
     return res.json({
-      token,
+      ...tokens,
       user: sanitizeUser(user),
+    });
+  },
+
+  refresh(req, res) {
+    const { refreshToken } = req.body;
+    const session = sessionRepository.findValidByRefreshToken(refreshToken);
+    if (!session) {
+      return res.status(401).json({
+        error: {
+          code: 'INVALID_SESSION',
+          message: 'Session has expired. Please log in again.',
+        },
+      });
+    }
+
+    const user = userRepository.findById(session.userId);
+    if (!user || !user.isActive) {
+      sessionRepository.revokeById(session.id);
+      return res.status(401).json({
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Session is no longer valid.',
+        },
+      });
+    }
+
+    sessionRepository.revokeById(session.id);
+    const tokens = issueSessionTokens(user, req);
+    return res.json({
+      ...tokens,
+      user: sanitizeUser(user),
+    });
+  },
+
+  logout(req, res) {
+    const refreshToken = req.body?.refreshToken;
+    if (typeof refreshToken === 'string' && refreshToken.trim().length > 0) {
+      sessionRepository.revokeByRefreshToken(refreshToken);
+    }
+    return res.json({ loggedOut: true });
+  },
+
+  forgotPassword(_req, res) {
+    // Safe generic response: never reveals whether an account exists.
+    return res.json({
+      sent: true,
+      message:
+        'If an account exists for that email, password reset instructions have been sent.',
     });
   },
 

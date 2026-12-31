@@ -67,3 +67,22 @@ export const validateResendVerification = validateBody((body) => {
   }
   return errors;
 });
+
+export const validateForgotPassword = validateBody((body) => {
+  const errors = [];
+  if (!isValidEmail(body.email)) {
+    errors.push({ field: 'email', message: 'A valid email is required.' });
+  }
+  return errors;
+});
+
+export const validateRefresh = validateBody((body) => {
+  const errors = [];
+  if (!isNonEmptyString(body.refreshToken)) {
+    errors.push({
+      field: 'refreshToken',
+      message: 'Refresh token is required.',
+    });
+  }
+  return errors;
+});
