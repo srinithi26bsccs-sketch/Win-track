@@ -10,7 +10,7 @@ import 'package:wintrack/widgets/navigation/app_bottom_nav.dart';
 import 'package:wintrack/widgets/navigation/app_nav_rail.dart';
 
 void main() {
-  testWidgets('WinTrack shell renders 5-tab AppBottomNav on compact viewports', (
+  testWidgets('WelcomeScreen shows Create Account, Login, and skippable tour', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 800);
@@ -18,6 +18,31 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     await tester.pumpWidget(const WinTrackApp());
+
+    expect(find.text('Track every win.\nProve your impact.'), findsOneWidget);
+    expect(find.text('Create Account'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Take a quick tour'), findsOneWidget);
+
+    await tester.tap(find.text('Take a quick tour'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Capture every milestone'), findsOneWidget);
+
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppBottomNav), findsOneWidget);
+  });
+
+  testWidgets('WinTrack shell renders 5-tab AppBottomNav on compact viewports', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const WinTrackApp(showWelcome: false));
 
     expect(find.byType(AppBottomNav), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(5));
@@ -35,7 +60,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const WinTrackApp());
+    await tester.pumpWidget(const WinTrackApp(showWelcome: false));
 
     expect(find.byType(AppNavRail), findsOneWidget);
     expect(find.byType(AppBottomNav), findsNothing);
@@ -48,7 +73,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const WinTrackApp());
+    await tester.pumpWidget(const WinTrackApp(showWelcome: false));
 
     await tester.tap(find.widgetWithText(NavigationDestination, 'Reports'));
     await tester.pumpAndSettle();
@@ -64,7 +89,7 @@ void main() {
     tester,
   ) async {
     final appState = AppState();
-    await tester.pumpWidget(WinTrackApp(appState: appState));
+    await tester.pumpWidget(WinTrackApp(appState: appState, showWelcome: false));
 
     await appState.achievements.addAchievement(
       title: 'Organized WinTrack architecture',
