@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../services/achievement_service.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
+import '../services/profile_service.dart';
 import 'achievements_provider.dart';
 import 'auth_provider.dart';
+import 'profile_provider.dart';
 
 /// Holds the application's state controllers.
 class AppState {
@@ -12,9 +14,11 @@ class AppState {
 
   AppState._(ApiClient client)
       : auth = AuthProvider(AuthService(client)),
+        profile = ProfileProvider(ProfileService(client)),
         achievements = AchievementsProvider(AchievementService(client));
 
   final AuthProvider auth;
+  final ProfileProvider profile;
   final AchievementsProvider achievements;
 }
 

@@ -27,6 +27,13 @@ class IoHttpApiClient implements ApiClient {
       _send('POST', path, body: body);
 
   @override
+  Future<Map<String, dynamic>> put(
+    String path, {
+    Map<String, dynamic>? body,
+  }) =>
+      _send('PUT', path, body: body);
+
+  @override
   Future<Map<String, dynamic>> patch(
     String path, {
     Map<String, dynamic>? body,

@@ -285,3 +285,79 @@ test('bot protection, safe login errors, session refresh, logout, and forgot-pas
   const forgotBody = await forgotRes.json();
   assert.equal(forgotBody.sent, true);
 });
+
+test('profiles require auth and enforce per-user data isolation', async () => {
+  // Unauthenticated access blocked
+  const unauthRes = await fetch(`${baseUrl}/api/profiles/me`);
+  assert.equal(unauthRes.status, 401);
+
+  // User A logs in and updates profile + creates an achievement
+  const loginA = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      email: 'test@example.com',
+      password: 'password123',
+    }),
+  });
+  const { token: tokenA } = await loginA.json();
+
+  const updateRes = await fetch(`${baseUrl}/api/profiles/me`, {
+    method: 'PUT',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${tokenA}`,
+    },
+    body: JSON.stringify({
+      roleType: 'professional',
+      headline: 'Senior Flutter Engineer',
+      organization: 'WinTrack Labs',
+      departmentOrRole: 'Mobile Platform',
+      location: 'Bengaluru',
+      graduationOrExperience: '5 years',
+    }),
+  });
+  assert.equal(updateRes.status, 200);
+  const { profile: profileA } = await updateRes.json();
+  assert.equal(profileA.roleType, 'professional');
+  assert.equal(profileA.organization, 'WinTrack Labs');
+
+  const achRes = await fetch(`${baseUrl}/api/achievements`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${tokenA}`,
+    },
+    body: JSON.stringify({
+      title: 'Private User A Win',
+      achievedOn: '2026-12-31',
+      category: 'work',
+    }),
+  });
+  const { item: achA } = await achRes.json();
+
+  // User B registers — gets their own empty profile and cannot access User A's achievement
+  const regB = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'User B',
+      email: 'userb@example.com',
+      password: 'Password2',
+      confirmPassword: 'Password2',
+    }),
+  });
+  const { token: tokenB } = await regB.json();
+
+  const profileBRes = await fetch(`${baseUrl}/api/profiles/me`, {
+    headers: { authorization: `Bearer ${tokenB}` },
+  });
+  assert.equal(profileBRes.status, 200);
+  const { profile: profileB } = await profileBRes.json();
+  assert.equal(profileB.organization, '');
+
+  const crossRead = await fetch(`${baseUrl}/api/achievements/${achA.id}`, {
+    headers: { authorization: `Bearer ${tokenB}` },
+  });
+  assert.equal(crossRead.status, 404);
+});

@@ -51,6 +51,19 @@ const SCHEMA_SQL = `
 
   CREATE INDEX IF NOT EXISTS idx_sessions_user
     ON sessions (user_id, revoked_at);
+
+  CREATE TABLE IF NOT EXISTS profiles (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    role_type TEXT NOT NULL DEFAULT 'student'
+      CHECK (role_type IN ('student', 'professional')),
+    headline TEXT NOT NULL DEFAULT '',
+    organization TEXT NOT NULL DEFAULT '',
+    department_or_role TEXT NOT NULL DEFAULT '',
+    location TEXT NOT NULL DEFAULT '',
+    bio TEXT NOT NULL DEFAULT '',
+    graduation_or_experience TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
 `;
 
 function ensureUserVerificationColumns(db) {

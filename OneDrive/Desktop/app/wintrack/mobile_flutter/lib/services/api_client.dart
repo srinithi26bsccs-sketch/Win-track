@@ -25,6 +25,11 @@ abstract class ApiClient {
     Map<String, dynamic>? body,
   });
 
+  Future<Map<String, dynamic>> put(
+    String path, {
+    Map<String, dynamic>? body,
+  });
+
   Future<Map<String, dynamic>> patch(
     String path, {
     Map<String, dynamic>? body,
@@ -37,6 +42,16 @@ abstract class ApiClient {
 class InMemoryApiClient implements ApiClient {
   String? _token;
   final List<Map<String, dynamic>> _achievements = [];
+  Map<String, dynamic> _profile = {
+    'userId': 'local-user',
+    'roleType': 'student',
+    'headline': '',
+    'organization': '',
+    'departmentOrRole': '',
+    'location': '',
+    'bio': '',
+    'graduationOrExperience': '',
+  };
 
   @override
   void setAuthToken(String? token) {
@@ -45,6 +60,9 @@ class InMemoryApiClient implements ApiClient {
 
   @override
   Future<Map<String, dynamic>> get(String path) async {
+    if (path == '/api/profiles/me') {
+      return {'profile': Map<String, dynamic>.from(_profile)};
+    }
     if (path == '/api/achievements') {
       return {'items': List<Map<String, dynamic>>.from(_achievements)};
     }
@@ -119,6 +137,21 @@ class InMemoryApiClient implements ApiClient {
       };
       _achievements.insert(0, item);
       return {'item': item};
+    }
+    return {};
+  }
+
+  @override
+  Future<Map<String, dynamic>> put(
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    if (path == '/api/profiles/me') {
+      _profile = {
+        ..._profile,
+        ...(body ?? const <String, dynamic>{}),
+      };
+      return {'profile': Map<String, dynamic>.from(_profile)};
     }
     return {};
   }

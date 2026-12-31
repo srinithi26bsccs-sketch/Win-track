@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:wintrack/app.dart';
 import 'package:wintrack/models/achievement.dart';
+import 'package:wintrack/models/user_profile.dart';
 import 'package:wintrack/providers/app_state.dart';
 import 'package:wintrack/theme/app_colors.dart';
 import 'package:wintrack/theme/app_theme.dart';
@@ -186,6 +187,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('WinTrack Member'), findsOneWidget);
     expect(find.text('Skills library'), findsOneWidget);
+    expect(find.text('Student'), findsOneWidget);
+    expect(find.text('Professional'), findsOneWidget);
+
+    await tester.tap(find.text('Professional'));
+    await tester.pump();
+    expect(find.text('Company / Organization'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Save Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile saved.'), findsOneWidget);
+  });
+
+  test('AppState ProfileProvider updates roleType', () async {
+    final state = AppState();
+    final ok = await state.profile.saveProfile(
+      const UserProfile(
+        roleType: ProfileRoleType.professional,
+        organization: 'WinTrack Labs',
+      ),
+    );
+    expect(ok, isTrue);
+    expect(state.profile.profile.roleType, ProfileRoleType.professional);
+    expect(state.profile.profile.organization, 'WinTrack Labs');
   });
 
   testWidgets('Dashboard reflects achievements added to AppState', (
