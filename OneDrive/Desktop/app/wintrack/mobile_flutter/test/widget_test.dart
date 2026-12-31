@@ -257,4 +257,42 @@ void main() {
     expect(ach.createdAt, isNotNull);
     expect(ach.toJson()['category'], 'academic');
   });
+
+  testWidgets('AddAchievementScreen validates inputs and saves to list', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const WinTrackApp(showWelcome: false));
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Achievements'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add Achievement'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add Achievement'), findsOneWidget);
+
+    // Trigger validation on empty title & outcomes
+    await tester.tap(find.widgetWithText(FilledButton, 'Save Achievement'));
+    await tester.pump();
+    expect(
+      find.text('Enter a title (at least 3 characters).'),
+      findsOneWidget,
+    );
+
+    // Fill required fields
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Launched WinTrack MVP');
+    await tester.enterText(fields.at(1), 'Built Flutter and Node.js modules.');
+    await tester.enterText(fields.at(3), 'WinTrack Team');
+    await tester.enterText(fields.at(4), 'Delivered 6 verified API suites.');
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Save Achievement'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Launched WinTrack MVP'), findsOneWidget);
+  });
 }

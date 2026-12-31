@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/achievement.dart';
+import '../theme/app_spacing.dart';
 
 /// Reusable summary card for a single [Achievement].
 class AchievementCard extends StatelessWidget {
@@ -20,10 +21,10 @@ class AchievementCard extends StatelessWidget {
 
     return Card(
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -42,7 +43,7 @@ class AchievementCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 achievement.title,
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -50,7 +51,7 @@ class AchievementCard extends StatelessWidget {
                 ),
               ),
               if (achievement.organization.isNotEmpty) ...[
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
                   achievement.organization,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -59,12 +60,26 @@ class AchievementCard extends StatelessWidget {
                 ),
               ],
               if (achievement.outcomes.isNotEmpty) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 Text(
                   achievement.outcomes,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium,
+                ),
+              ],
+              if (achievement.skills.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    for (final skill in achievement.skills)
+                      Chip(
+                        label: Text(skill),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
                 ),
               ],
             ],
