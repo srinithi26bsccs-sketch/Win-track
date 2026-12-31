@@ -34,3 +34,7 @@ git_commit_-m_[RSHIFT]'updatez[BACKSPACE]s[RSHIFT]'
 git_push
 
 git[BACKSPACE][BACKSPACE][BACKSPACE]git_add_.
+git_commit_-m_[RSHIFT]'updates[RSHIFT]'
+gitb[BACKSPACE]_push
+
+git_add_.
