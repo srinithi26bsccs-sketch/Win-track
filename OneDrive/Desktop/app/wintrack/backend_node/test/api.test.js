@@ -378,3 +378,68 @@ test('profiles require auth and enforce per-user data isolation', async () => {
   });
   assert.equal(crossRead.status, 404);
 });
+
+test('skills API lists built-in skills, supports custom tags, and prevents duplicates', async () => {
+  const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      email: 'test@example.com',
+      password: 'password123',
+    }),
+  });
+  const { token } = await loginRes.json();
+
+  // List built-in skills + categories
+  const listRes = await fetch(`${baseUrl}/api/skills`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(listRes.status, 200);
+  const listBody = await listRes.json();
+  assert.equal(listBody.skills.length, 12);
+  assert.ok(listBody.categories.includes('technical'));
+  assert.ok(listBody.skills.some((s) => s.name === 'Programming' && s.isBuiltIn));
+
+  // Rejects case-insensitive duplicate of built-in skill
+  const dupBuiltInRes = await fetch(`${baseUrl}/api/skills`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ name: 'programming' }),
+  });
+  assert.equal(dupBuiltInRes.status, 409);
+
+  // Create custom skill
+  const createRes = await fetch(`${baseUrl}/api/skills`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ name: 'Flutter' }),
+  });
+  assert.equal(createRes.status, 201);
+  const { skill } = await createRes.json();
+  assert.equal(skill.name, 'Flutter');
+  assert.equal(skill.isBuiltIn, false);
+
+  // Rejects case-insensitive duplicate of custom skill
+  const dupCustomRes = await fetch(`${baseUrl}/api/skills`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ name: 'flutter' }),
+  });
+  assert.equal(dupCustomRes.status, 409);
+
+  // Delete custom skill
+  const delRes = await fetch(`${baseUrl}/api/skills/${skill.id}`, {
+    method: 'DELETE',
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(delRes.status, 204);
+});
