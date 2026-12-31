@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Gradient hero banner with primary and secondary calls to action.
+import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
+
+/// Gradient blue-and-white hero banner with accessible high-contrast actions.
 class HeroBannerCard extends StatelessWidget {
   const HeroBannerCard({
     super.key,
@@ -25,15 +28,15 @@ class HeroBannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(AppSpacing.xxl),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [colors.primary, colors.tertiary],
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.primaryBlue, AppColors.accentBlue],
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusXxl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,31 +44,32 @@ class HeroBannerCard extends StatelessWidget {
           Text(
             eyebrow,
             style: const TextStyle(
-              color: Colors.white70,
+              color: Color(0xFFE0ECFF),
+              fontSize: 12,
               fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
+              letterSpacing: 1.0,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           Text(
             headline,
             style: const TextStyle(
-              color: Colors.white,
-              fontSize: 20,
+              color: AppColors.pureWhite,
+              fontSize: 21,
               height: 1.3,
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.xl),
           Wrap(
-            spacing: 10,
-            runSpacing: 10,
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.md,
             children: [
               FilledButton.icon(
                 onPressed: onPrimaryPressed,
                 style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: colors.primary,
+                  backgroundColor: AppColors.pureWhite,
+                  foregroundColor: AppColors.primaryBlue,
                 ),
                 icon: Icon(primaryIcon),
                 label: Text(primaryLabel),
@@ -74,8 +78,8 @@ class HeroBannerCard extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: onSecondaryPressed,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white70),
+                    foregroundColor: AppColors.pureWhite,
+                    side: const BorderSide(color: Color(0xB3FFFFFF)),
                   ),
                   icon: Icon(secondaryIcon ?? Icons.arrow_forward),
                   label: Text(secondaryLabel!),
